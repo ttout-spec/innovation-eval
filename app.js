@@ -33,14 +33,12 @@
   function fmt(n) { return (Math.round(n * 10) / 10).toLocaleString("ar-SA"); }
   function full(s) { return !!s && C.every(function (c) { return s[c[0]] >= 1 && s[c[0]] <= MAX; }); }
   function sum(s) { return C.reduce(function (a, c) { return a + ((s && s[c[0]]) || 0); }, 0); }
-  function b64(t) { var u = new TextEncoder().encode(t), x = ""; u.forEach(function (c) { x += String.fromCharCode(c); }); return btoa(x); }
-  function unb64(t) { return new TextDecoder().decode(Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); })); }
   var toastT;
   function toast(t) { var e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove("on"); }, 2800); }
 
   /* ---------- الإعدادات ---------- */
   if (CFG.COMMITTEE) $("committee").textContent = CFG.COMMITTEE;
-  var PHONE = String(CFG.WHATSAPP_NUMBER || "").replace(/\D/g, "");
+  var SHEET_URL = String(CFG.SHEET_URL || "");
   var FU = String(CFG.FORMS_URL || "");
   if (/^https:\/\//.test(FU) && !/ضع-رابط|XXXX/.test(FU)) {
     $("forms").href = FU;
@@ -110,27 +108,18 @@
     });
   }
 
-  function waText(it, s, nm, em) {
-    var lines = ["*تقييم ابتكار — " + (CFG.COMMITTEE || "لجنة تقييم الابتكارات") + "*", "المقيّم: " + nm + " (" + em + ")", "الابتكار: " + it.title, ""];
-    C.forEach(function (c) { lines.push(c[1] + ": " + s[c[0]] + "/5"); });
-    lines.push("", "*المجموع: " + sum(s) + " من " + TOTAL + "*", "المسار المقترح: " + RT[s.route]);
-    if (s.note) lines.push("ملاحظات: " + s.note);
-    lines.push("", "رمز الإدخال (لا تعدّله): TQ1:" + b64(JSON.stringify({ n: nm, e: em, i: it.id, ti: it.title, s: s, t: Date.now() })));
-    return lines.join("\n");
-  }
-
-  function waPanel(card, it, s, nm, em) {
-    var t = waText(it, s, nm, em);
-    var w = card.querySelector(".wa");
-    if (!w) { w = document.createElement("div"); w.className = "wa note"; card.querySelector(".bd").appendChild(w); }
-    w.innerHTML = "<b>خطوة أخيرة:</b> اضغط الزر ليفتح واتساب برسالة التقييم جاهزة" + (PHONE ? "" : "، واختر رئيس اللجنة") + "، ثم اضغط إرسال." +
-      '<div class="foot"><a class="pri" target="_blank" rel="noopener" href="https://wa.me/' + PHONE + "?text=" + encodeURIComponent(t) + '">فتح واتساب وإرسال التقييم</a>' +
-      '<button type="button" class="cp">نسخ نص التقييم</button></div>';
-    w.querySelector(".cp").addEventListener("click", function (e) {
-      var b = e.currentTarget;
-      if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { b.textContent = "نُسخ ✓"; }, function () { b.textContent = "تعذّر النسخ"; });
-    });
-    w.scrollIntoView({ block: "nearest" });
+  function sendEval(card, it, s, nm, em) {
+    var btn = card.querySelector(".sv"), st = card.querySelector(".st");
+    if (!/^https:\/\//.test(SHEET_URL)) { st.textContent = "رابط الإرسال غير مضبوط في config.js"; return; }
+    btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
+    var body = JSON.stringify({ n: nm, e: em, i: it.id, ti: it.title, s: s, tot: sum(s), r: RT[s.route], t: Date.now() });
+    fetch(SHEET_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: body })
+      .then(function () {
+        sent[it.id] = s; delete draft[it.id]; openId = null;
+        btn.disabled = false; paint(it.id); toast("تم إرسال تقييمك ✓");
+      }, function () {
+        btn.disabled = false; paint(it.id); st.textContent = "تعذّر الإرسال، تحقق من الاتصال وحاول مرة أخرى";
+      });
   }
 
   $("evlist").addEventListener("click", function (e) {
@@ -151,8 +140,7 @@
       if (!(s.route >= 0)) { st.textContent = "اختر المسار المقترح"; return; }
       var nm = $("ev-name").value.trim(), em = $("ev-email").value.trim();
       if (!nm || !/^\S+@\S+\.\S+$/.test(em)) { toast("اكتب اسمك وبريدك الإلكتروني في الأعلى أولاً"); $("ev-name").focus(); return; }
-      sent[id] = s; delete draft[id]; paint(id);
-      waPanel(card, it, s, nm, em);
+      sendEval(card, it, s, nm, em);
     }
   });
   $("evlist").addEventListener("input", function (e) {
@@ -164,14 +152,10 @@
 
   /* ---------- صفحة النتائج ---------- */
   var rows = [], raters = [];
-  $("calc").addEventListener("click", function () {
-    var codes = [], re = /TQ1:([A-Za-z0-9+/=]+)/g, m;
-    while ((m = re.exec($("imp").value))) codes.push(m[1]);
-    if (!codes.length) { $("impst").textContent = "لم أجد رمز إدخال في النص"; return; }
-    var by = {}, ok = 0, bad = 0;
-    codes.forEach(function (c) {
+  function ingest(objs) {
+    var by = {}, ok = 0;
+    objs.forEach(function (d) {
       try {
-        var d = JSON.parse(unb64(c));
         if (!d || !d.i || !d.e || !full(d.s)) throw 0;
         var key = String(d.e).toLowerCase();
         var r = by[key] || (by[key] = { name: String(d.n || ""), email: String(d.e), scores: {}, titles: {} });
@@ -183,11 +167,25 @@
           if (d.n) r.name = String(d.n);
         }
         ok++;
-      } catch (err) { bad++; }
+      } catch (err) {}
     });
     raters = Object.keys(by).map(function (k) { return by[k]; });
-    $("impst").textContent = "قُرئ " + ar(ok) + " تقييم" + (bad ? " · تعذّر " + ar(bad) : "");
-    renderResults();
+    return ok;
+  }
+
+  $("calc").addEventListener("click", function () {
+    var k = $("key").value.trim(), st = $("impst"), b = $("calc");
+    if (!k) { st.textContent = "اكتب كلمة السر أولاً"; return; }
+    if (!/^https:\/\//.test(SHEET_URL)) { st.textContent = "رابط الجدول غير مضبوط في config.js"; return; }
+    st.textContent = "جارٍ جلب التقييمات…"; b.disabled = true;
+    fetch(SHEET_URL + "?k=" + encodeURIComponent(k)).then(function (r) { return r.json(); }).then(function (arr) {
+      b.disabled = false;
+      if (!Array.isArray(arr)) { st.textContent = "كلمة السر غير صحيحة"; return; }
+      var objs = arr.map(function (x) { try { return JSON.parse(x); } catch (e) { return null; } });
+      var n = ingest(objs);
+      st.textContent = "آخر تحديث " + new Date().toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" }) + " · " + ar(n) + " تقييم";
+      renderResults();
+    }, function () { b.disabled = false; st.textContent = "تعذّر الاتصال بالجدول، حاول مرة أخرى"; });
   });
 
   function renderResults() {

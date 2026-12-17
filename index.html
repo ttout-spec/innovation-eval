@@ -16,7 +16,7 @@
 <main>
 <!-- ===== صفحة العضو ===== -->
 <section id="v-eval"><div class="wrap">
-<div class="note">اكتب اسمك وبريدك، ثم اضغط على الابتكار لفتحه، واختر درجة من 1 إلى 5 لكل بند، واختر المسار المقترح، ثم اضغط «موافق وإرسال». بعدها يفتح واتساب برسالة التقييم جاهزة، فاضغط إرسال.</div>
+<div class="note">اكتب اسمك وبريدك، ثم اضغط على الابتكار لفتحه، واختر درجة من 1 إلى 5 لكل بند، واختر المسار المقترح، ثم اضغط «موافق وإرسال»، فيصل تقييمك مباشرة إلى رئيس اللجنة.</div>
 <div class="note warn" id="samplenote" hidden>الابتكارات المعروضة أمثلة توضيحية. استبدلها بالابتكارات الفعلية في ملف innovations.js.</div>
 
 <div class="card"><h2 style="margin-bottom:10px">بيانات المقيِّم</h2>
@@ -37,10 +37,10 @@
 <!-- ===== صفحة النتائج (تُفتح بإضافة #lajna إلى آخر الرابط) ===== -->
 <section id="v-results" hidden><div class="wrap">
 <div class="card" style="margin-top:20px">
-<h2 style="margin-bottom:6px">حساب النتائج</h2>
-<p class="muted" style="margin:0 0 8px">انسخ رسائل التقييم التي وصلتك على واتساب (يمكن نسخ عدة رسائل معاً) والصقها هنا، ثم اضغط «احسب النتائج». لا تُحفظ البيانات في الصفحة؛ إذا أغلقتها الصق الرسائل من جديد.</p>
-<textarea id="imp" placeholder="الصق رسائل التقييم هنا"></textarea>
-<div class="foot"><span id="impst" class="st"></span><button id="calc" class="pri" type="button">احسب النتائج</button></div>
+<h2 style="margin-bottom:6px">نتائج التقييم</h2>
+<p class="muted" style="margin:0 0 8px">اكتب كلمة السر ثم اضغط «عرض النتائج». اضغطه مرة أخرى في أي وقت لجلب التقييمات الجديدة.</p>
+<div class="row2"><label>كلمة السر<input id="key" type="password" autocomplete="off" dir="ltr"></label></div>
+<div class="foot"><span id="impst" class="st"></span><button id="calc" class="pri" type="button">عرض النتائج</button></div>
 </div>
 <div class="kpis" id="kpis"></div>
 <div class="card"><div class="foot" style="margin:0 0 6px"><h2>ترتيب الابتكارات حسب متوسط الدرجة</h2><button id="copy" type="button">نسخ النتائج (للصق في Excel)</button></div><div id="rlist"><p class="muted">لا توجد تقييمات بعد.</p></div></div>

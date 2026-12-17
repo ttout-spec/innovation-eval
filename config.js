@@ -6,10 +6,9 @@ window.CONFIG = {
   // اسم اللجنة كما يظهر تحت العنوان
   COMMITTEE: "لجنة تقييم الابتكارات — جامعة تبوك",
 
-  // رقم واتساب الذي تصله التقييمات، بالصيغة الدولية بدون + وبدون أصفار في البداية
-  // مثال: "9665XXXXXXXX"
-  // إذا تركته فارغاً "" يختار العضو جهة الإرسال بنفسه داخل واتساب
-  WHATSAPP_NUMBER: "",
+  // رابط تطبيق Google Apps Script الذي يستقبل التقييمات ويحفظها في جدول Google
+  // (لا تغيّره إلا إذا أنشأت نشراً جديداً للكود)
+  SHEET_URL: "https://script.google.com/macros/s/AKfycbw_VfTjThvI6_DleoBtqf6W0mD2vZjDQdK24zM2B2KyBkADhlghSOpHrmjHbRG0PrblHA/exec",
 
   // رابط نموذج Microsoft Forms (لرفع المرفقات أو التقديم)
   // ضع الرابط الحقيقي مكان النص التالي، وسيظهر زر النموذج تلقائياً
