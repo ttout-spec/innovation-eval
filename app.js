@@ -57,6 +57,10 @@
   window.addEventListener("hashchange", route);
   route();
 
+  /* ---------- صفحة الغلاف (لصفحة التقييم فقط) ---------- */
+  if (location.hash !== "#lajna") $("cover").hidden = false;
+  $("start").addEventListener("click", function () { $("cover").hidden = true; window.scrollTo(0, 0); });
+
   /* ---------- صفحة العضو ---------- */
   var sent = {}, draft = {}, openId = null;
   function cur(id) { return draft[id] || sent[id] || {}; }
