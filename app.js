@@ -42,7 +42,7 @@
     return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
   }
   function fetchDec(path) {
-    return fetch(path + "?v=13").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (buf) {
+    return fetch(path + "?v=14").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (buf) {
       var u = new Uint8Array(buf);
       return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, CRYPTO_KEY, u.slice(12));
     });
@@ -197,7 +197,7 @@
     var c = $("code").value.trim().toUpperCase(), st = $("loginst"), b = $("loginb");
     if (!c) { st.textContent = "اكتب رمز الدخول"; return; }
     st.textContent = "جارٍ التحقق…"; b.disabled = true;
-    fetch(SHEET_URL + "?a=login&c=" + encodeURIComponent(c)).then(function (r) { return r.json(); }).then(function (d) {
+    fetch(SHEET_URL + "?a=login&m=" + encodeURIComponent(c)).then(function (r) { return r.json(); }).then(function (d) {
       if (!d || !d.key) { b.disabled = false; st.textContent = "الرمز غير صحيح"; return; }
       CODE = c;
       return loadData(d.key).then(function () {
