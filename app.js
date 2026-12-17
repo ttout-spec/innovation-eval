@@ -84,7 +84,8 @@
       '</div><span class="side"><span class="badge"></span><span class="chev" aria-hidden="true">‹</span></span></button>' +
       '<div class="bd">' + (it.desc ? '<p class="desc">' + esc(it.desc) + "</p>" : "") + link + crit +
       '<h3 class="grp">المسار المقترح للحماية</h3><div class="crit" style="border:0;padding-top:0"><small>اختر المسار الذي توصي أن يُعامل به الابتكار وفق دليل حوكمة مسارات حماية الملكية الفكرية. هذا البند منفصل عن المجموع.</small>' +
-      '<div class="pills routes" data-c="route">' + routes + "</div></div>" +
+      '<div class="pills routes" data-c="route">' + routes + "</div>" +
+      '<p class="gov">للاطلاع على دليل حوكمة مسارات حماية الملكية الفكرية: <a href="files/ip-protection-paths-governance.pdf" target="_blank" rel="noopener">عرض الدليل</a> · <a href="files/ip-protection-paths-governance.pdf" download>تحميل (PDF)</a></p></div>' +
       '<div class="crit"><b>ملاحظات (اختياري)</b><textarea class="nt"></textarea></div>' +
       '<div class="foot"><div class="tot"></div><div><span class="st"></span> <button class="pri sv" type="button">موافق وإرسال</button></div></div></div>';
   }
