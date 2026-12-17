@@ -119,7 +119,10 @@
     var body = JSON.stringify({ n: nm, e: em, i: it.id, ti: it.title, s: s, tot: sum(s), r: RT[s.route], t: Date.now() });
     function done() {
       sent[it.id] = s; delete draft[it.id]; openId = null;
-      btn.disabled = false; paint(it.id); toast("تم إرسال تقييمك ✓");
+      btn.disabled = false; paint(it.id);
+      var left = INV.filter(function (x) { return !full(sent[x.id]); }).length;
+      toast(left ? "تم إرسال تقييمك ✓ اختر البراءة التالية" : "تم إرسال تقييمك ✓ أكملت تقييم جميع البراءات، شكراً لك");
+      $("evlist").scrollIntoView({ block: "start", behavior: "smooth" });
     }
     function fail() {
       btn.disabled = false; paint(it.id); st.textContent = "تعذّر الإرسال، تحقق من الاتصال وحاول مرة أخرى";
