@@ -113,13 +113,20 @@
     if (!/^https:\/\//.test(SHEET_URL)) { st.textContent = "رابط الإرسال غير مضبوط في config.js"; return; }
     btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
     var body = JSON.stringify({ n: nm, e: em, i: it.id, ti: it.title, s: s, tot: sum(s), r: RT[s.route], t: Date.now() });
-    fetch(SHEET_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: body })
-      .then(function () {
-        sent[it.id] = s; delete draft[it.id]; openId = null;
-        btn.disabled = false; paint(it.id); toast("تم إرسال تقييمك ✓");
-      }, function () {
-        btn.disabled = false; paint(it.id); st.textContent = "تعذّر الإرسال، تحقق من الاتصال وحاول مرة أخرى";
-      });
+    function done() {
+      sent[it.id] = s; delete draft[it.id]; openId = null;
+      btn.disabled = false; paint(it.id); toast("تم إرسال تقييمك ✓");
+    }
+    function fail() {
+      btn.disabled = false; paint(it.id); st.textContent = "تعذّر الإرسال، تحقق من الاتصال وحاول مرة أخرى";
+    }
+    var queued = false;
+    try { queued = !!(navigator.sendBeacon && navigator.sendBeacon(SHEET_URL, new Blob([body], { type: "text/plain;charset=utf-8" }))); } catch (e) {}
+    if (queued) { done(); return; }
+    var finished = false, timer = setTimeout(function () { if (!finished) { finished = true; done(); } }, 8000);
+    fetch(SHEET_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: body })
+      .then(function () { if (!finished) { finished = true; clearTimeout(timer); done(); } },
+            function () { if (!finished) { finished = true; clearTimeout(timer); fail(); } });
   }
 
   $("evlist").addEventListener("click", function (e) {
