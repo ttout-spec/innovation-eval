@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>منصة تقييم الابتكارات وبراءات الاختراع</title>
 <meta name="description" content="منصة لتقييم الابتكارات وبراءات الاختراع: يقيّم عضو اللجنة كل ابتكار على 13 بنداً ويرسل تقييمه.">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <!-- ===== صفحة الغلاف ===== -->
@@ -14,7 +14,7 @@
 <p class="cv-uni">جامعة تبوك</p>
 <p class="cv-sub">وكالة الجامعة للدراسات العليا والبحث العلمي</p>
 <p class="cv-sub cv-tto">مكتب نقل التقنية</p>
-<img src="logo.png?v=12" alt="شعار جامعة تبوك" class="cv-logo">
+<img src="logo.png?v=13" alt="شعار جامعة تبوك" class="cv-logo">
 <h1 class="cv-title">منصة تقييم الابتكارات وبراءات الاختراع</h1>
 <p class="note secret cv-secret">أي معلومات ترد في هذه المنصة هي سرية وحصرية لأعضاء اللجنة، وغير قابلة للتداول.</p>
 <button id="start" class="pri cv-btn" type="button">ابدأ</button>
@@ -29,14 +29,13 @@
 <!-- ===== صفحة العضو ===== -->
 <section id="v-eval"><div class="wrap">
 <div class="note secret" role="note">أي معلومات ترد في هذه المنصة هي سرية وحصرية لأعضاء اللجنة، وغير قابلة للتداول.</div>
-<div class="note">اكتب اسمك وبريدك، ثم اضغط على الابتكار لفتحه، واختر درجة من 1 إلى 5 لكل بند، واختر المسار المقترح، ثم اضغط «موافق وإرسال»، فيصل تقييمك مباشرة إلى رئيس اللجنة.</div>
-<div class="note warn" id="samplenote" hidden>الابتكارات المعروضة أمثلة توضيحية. استبدلها بالابتكارات الفعلية في ملف innovations.js.</div>
+<div class="note">اضغط على الابتكار لفتحه، واختر درجة من 1 إلى 5 لكل بند، واختر المسار المقترح، ثم اضغط «موافق وإرسال»، فيصل تقييمك مباشرة إلى رئيس اللجنة.</div>
 
-<div class="card"><h2 style="margin-bottom:10px">بيانات المقيِّم</h2>
-<div class="row2">
-<label>الاسم<input id="ev-name" autocomplete="name"></label>
-<label>البريد الإلكتروني<input id="ev-email" type="email" dir="ltr" autocomplete="email"></label>
-</div></div>
+<div class="card" id="logincard"><h2 style="margin-bottom:6px">الدخول</h2>
+<p class="muted" style="margin:0 0 10px">اكتب رمز الدخول الخاص بك الذي وصلك من مكتب نقل التقنية.</p>
+<form id="loginf" class="row2"><label>رمز الدخول<input id="code" autocomplete="off" autocapitalize="characters" dir="ltr" placeholder="XXXX-XXXX" style="letter-spacing:2px;text-align:center"></label></form>
+<div class="foot"><span id="loginst" class="st"></span><button id="loginb" class="pri" type="button">دخول</button></div></div>
+<div class="card" id="hello" hidden><h2 id="helloname"></h2><p class="muted" style="margin:4px 0 0" id="hellorole"></p></div>
 
 <div id="evlist"></div>
 
@@ -64,8 +63,7 @@
 <footer><div class="wrap"><a href="#" id="tolink" style="color:inherit">العودة إلى صفحة التقييم</a></div></footer>
 <div id="toast" role="status"></div>
 
-<script src="config.js?v=12"></script>
-<script src="innovations.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

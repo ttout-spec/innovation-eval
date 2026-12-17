@@ -99,3 +99,4 @@ footer{padding:24px 0 40px;color:var(--soft);font-size:14px;text-align:center}
 .note.secret{background:#fde8e6;color:#b42318;border:1.5px solid #f3b4ad;font-weight:700}
 .cv-secret{margin:0 0 22px!important;font-size:15px}
 .gov{margin:12px 0 0;font-size:15px;color:var(--soft)}.gov a{color:var(--blue);font-weight:700}
+a.wait{opacity:.55;pointer-events:none}

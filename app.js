@@ -3,7 +3,7 @@
   "use strict";
 
   var CFG = window.CONFIG || {};
-  var INV = (window.INNOVATIONS || []).filter(function (x) { return x && x.id && x.title; });
+  var INV = [], GOV = "", CODE = "", CRYPTO_KEY = null, blobs = {};
 
   /* ---------- بنود التقييم ---------- */
   var G = { t: "المحور التقني", p: "محور قوة الحماية", m: "محور السوق والتسويق", n: "محور الأولوية الوطنية" };
@@ -36,6 +36,34 @@
   var toastT;
   function toast(t) { var e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove("on"); }, 2800); }
 
+  /* ---------- فك التشفير ---------- */
+  function importKey(b64) {
+    var raw = Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); });
+    return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  }
+  function fetchDec(path) {
+    return fetch(path + "?v=13").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (buf) {
+      var u = new Uint8Array(buf);
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, CRYPTO_KEY, u.slice(12));
+    });
+  }
+  function loadData(keyB64) {
+    return importKey(keyB64).then(function (k) { CRYPTO_KEY = k; return fetchDec("data.bin"); }).then(function (buf) {
+      var d = JSON.parse(new TextDecoder().decode(buf));
+      INV = (d.innovations || []).filter(function (x) { return x && x.id && x.title; }); GOV = d.gov || "";
+    });
+  }
+  function pdfUrl(f) {
+    if (blobs[f]) return Promise.resolve(blobs[f]);
+    return fetchDec("files/" + f).then(function (buf) { return (blobs[f] = URL.createObjectURL(new Blob([buf], { type: "application/pdf" }))); });
+  }
+  function armLinks(root) {
+    root.querySelectorAll("a[data-f]").forEach(function (a) {
+      if (a.dataset.ready) return;
+      pdfUrl(a.dataset.f).then(function (u) { a.href = u; a.dataset.ready = "1"; a.classList.remove("wait"); }, function () { a.textContent = "تعذّر تجهيز الملف"; });
+    });
+  }
+
   /* ---------- الإعدادات ---------- */
   if (CFG.COMMITTEE) $("committee").textContent = CFG.COMMITTEE;
   var SHEET_URL = String(CFG.SHEET_URL || "");
@@ -45,7 +73,6 @@
     $("forms").textContent = CFG.FORMS_LABEL || "فتح النموذج";
     $("formscard").hidden = false;
   }
-  if (INV.some(function (x) { return x.sample; })) $("samplenote").hidden = false;
 
   /* ---------- التنقل بين الصفحتين ---------- */
   function route() {
@@ -67,9 +94,9 @@
 
   function cardHTML(it) {
     var link = /^https:\/\//.test(it.link || "") ? '<p><a href="' + esc(it.link) + '" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">فتح ملف الابتكار</a></p>' : "";
-    if (/^[\w.-]+\.pdf$/i.test(it.pdf || "")) {
-      var p = "files/" + encodeURIComponent(it.pdf);
-      link += '<div class="docs"><a class="btn" href="' + p + '" target="_blank" rel="noopener">عرض وثيقة البراءة كاملة</a><a class="btn" href="' + p + '" download>تحميل الوثيقة (PDF)</a></div>';
+    if (/^[\w.-]+\.bin$/i.test(it.pdf || "")) {
+      var fn = (it.no || it.id).replace(/[^\w-]+/g, "") + ".pdf";
+      link += '<div class="docs"><a class="btn wait" data-f="' + esc(it.pdf) + '" target="_blank" rel="noopener">عرض وثيقة البراءة كاملة</a><a class="btn wait" data-f="' + esc(it.pdf) + '" download="' + fn + '">تحميل الوثيقة (PDF)</a></div>';
     }
     var meta = [it.inventor ? "المخترع: " + esc(it.inventor) : "", it.no ? esc(it.no) : ""].filter(Boolean).join(" · ");
     var crit = C.map(function (c, i) {
@@ -85,7 +112,7 @@
       '<div class="bd">' + (it.desc ? '<p class="desc">' + esc(it.desc) + "</p>" : "") + link + crit +
       '<h3 class="grp">المسار المقترح للحماية</h3><div class="crit" style="border:0;padding-top:0"><small>اختر المسار الذي توصي أن يُعامل به الابتكار وفق دليل حوكمة مسارات حماية الملكية الفكرية. هذا البند منفصل عن المجموع.</small>' +
       '<div class="pills routes" data-c="route">' + routes + "</div>" +
-      '<p class="gov">للاطلاع على دليل حوكمة مسارات حماية الملكية الفكرية: <a href="files/ip-protection-paths-governance.pdf?v=2" target="_blank" rel="noopener">عرض الدليل</a> · <a href="files/ip-protection-paths-governance.pdf?v=2" download>تحميل (PDF)</a></p></div>' +
+      '<p class="gov">للاطلاع على دليل حوكمة مسارات حماية الملكية الفكرية: <a class="wait" data-f="' + esc(GOV) + '" target="_blank" rel="noopener">عرض الدليل</a> · <a class="wait" data-f="' + esc(GOV) + '" download="dalil-hawkamat-masarat-al-himaya.pdf">تحميل (PDF)</a></p></div>' +
       '<div class="crit"><b>ملاحظات (اختياري)</b><textarea class="nt"></textarea></div>' +
       '<div class="foot"><div class="tot"></div><div><span class="st"></span> <button class="pri sv" type="button">موافق وإرسال</button></div></div></div>';
   }
@@ -117,11 +144,11 @@
     });
   }
 
-  function sendEval(card, it, s, nm, em) {
+  function sendEval(card, it, s) {
     var btn = card.querySelector(".sv"), st = card.querySelector(".st");
     if (!/^https:\/\//.test(SHEET_URL)) { st.textContent = "رابط الإرسال غير مضبوط في config.js"; return; }
     btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
-    var body = JSON.stringify({ n: nm, e: em, i: it.id, ti: it.title, s: s, tot: sum(s), r: RT[s.route], t: Date.now() });
+    var body = JSON.stringify({ c: CODE, i: it.id, ti: it.title, s: s, tot: sum(s), r: RT[s.route], t: Date.now() });
     function done() {
       sent[it.id] = s; delete draft[it.id]; openId = null;
       btn.disabled = false; paint(it.id);
@@ -147,7 +174,7 @@
     if (e.target.closest(".hd")) {
       var prev = openId; openId = openId === id ? null : id;
       if (prev) paint(prev); paint(id);
-      if (openId) card.scrollIntoView({ block: "start", behavior: "smooth" });
+      if (openId) { armLinks(card); card.scrollIntoView({ block: "start", behavior: "smooth" }); }
       return;
     }
     var pb = e.target.closest(".pills button");
@@ -157,9 +184,7 @@
       var st = card.querySelector(".st");
       if (!full(s)) { st.textContent = "اختر درجة لكل البنود"; return; }
       if (!(s.route >= 0)) { st.textContent = "اختر المسار المقترح"; return; }
-      var nm = $("ev-name").value.trim(), em = $("ev-email").value.trim();
-      if (!nm || !/^\S+@\S+\.\S+$/.test(em)) { toast("اكتب اسمك وبريدك الإلكتروني في الأعلى أولاً"); $("ev-name").focus(); return; }
-      sendEval(card, it, s, nm, em);
+      sendEval(card, it, s);
     }
   });
   $("evlist").addEventListener("input", function (e) {
@@ -167,7 +192,25 @@
     var id = e.target.closest(".card").dataset.id, s = Object.assign({}, cur(id)); s.note = e.target.value; draft[id] = s; paint(id);
   });
 
-  renderEval();
+  /* ---------- الدخول برمز العضو ---------- */
+  function login() {
+    var c = $("code").value.trim().toUpperCase(), st = $("loginst"), b = $("loginb");
+    if (!c) { st.textContent = "اكتب رمز الدخول"; return; }
+    st.textContent = "جارٍ التحقق…"; b.disabled = true;
+    fetch(SHEET_URL + "?a=login&c=" + encodeURIComponent(c)).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.key) { b.disabled = false; st.textContent = "الرمز غير صحيح"; return; }
+      CODE = c;
+      return loadData(d.key).then(function () {
+        $("logincard").hidden = true; $("hello").hidden = false;
+        $("helloname").textContent = "مرحباً، " + (d.name || "");
+        $("hellorole").textContent = d.role || "";
+        $("evlist").hidden = false; renderEval();
+      });
+    }).catch(function () { b.disabled = false; st.textContent = "تعذّر الاتصال، حاول مرة أخرى"; });
+  }
+  $("loginb").addEventListener("click", login);
+  $("loginf").addEventListener("submit", function (e) { e.preventDefault(); login(); });
+  $("evlist").hidden = true;
 
   /* ---------- صفحة النتائج ---------- */
   var rows = [], raters = [];
@@ -199,12 +242,16 @@
     st.textContent = "جارٍ جلب التقييمات…"; b.disabled = true;
     fetch(SHEET_URL + "?k=" + encodeURIComponent(k)).then(function (r) { return r.json(); }).then(function (arr) {
       b.disabled = false;
+      if (arr && arr.rows) { var kk = arr.key; arr = arr.rows; if (kk && !INV.length) return loadData(kk).then(function () { show(arr); }); }
+      show(arr);
+    }, function () { b.disabled = false; st.textContent = "تعذّر الاتصال بالجدول، حاول مرة أخرى"; });
+    function show(arr) {
       if (!Array.isArray(arr)) { st.textContent = "كلمة السر غير صحيحة"; return; }
       var objs = arr.map(function (x) { try { return JSON.parse(x); } catch (e) { return null; } });
       var n = ingest(objs);
       st.textContent = "آخر تحديث " + new Date().toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" }) + " · " + ar(n) + " تقييم";
       renderResults();
-    }, function () { b.disabled = false; st.textContent = "تعذّر الاتصال بالجدول، حاول مرة أخرى"; });
+    }
   });
 
   function renderResults() {
@@ -225,7 +272,7 @@
       var routes = [1, 2, 0].map(function (v) { return [v, r.rs.filter(function (x) { return x.s.route === v; }).length]; }).filter(function (a) { return a[1]; })
         .map(function (a) { return RS[a[0]] + " (" + ar(a[1]) + ")"; }).join(" · ");
       var body = r.rs.map(function (x) {
-        return "<tr><td>" + esc(x.who) + '<div class="meta" dir="ltr">' + esc(x.email) + "</div></td>" + C.map(function (c) { return "<td>" + x.s[c[0]] + "</td>"; }).join("") +
+        return "<tr><td>" + esc(x.who) + "</td>" + C.map(function (c) { return "<td>" + x.s[c[0]] + "</td>"; }).join("") +
           "<td><b>" + sum(x.s) + "</b></td><td>" + (RS[x.s.route] || "—") + "</td><td>" + esc(x.s.note) + "</td></tr>";
       }).join("");
       var avg = r.rs.length ? "<tr><td><b>المتوسط</b></td>" + C.map(function (c) { return "<td><b>" + fmt(r.per[c[0]]) + "</b></td>"; }).join("") + "<td><b>" + fmt(r.tot) + "</b></td><td></td><td></td></tr>"
@@ -240,12 +287,12 @@
 
     $("members").innerHTML = raters.map(function (r) {
       var d = Object.keys(r.scores).length;
-      return '<div class="mem"><span>' + esc(r.name) + '<div class="meta" dir="ltr">' + esc(r.email) + '</div></span><span class="st' + (d >= INV.length && d ? " ok" : "") + '">' + ar(d) + " من " + ar(INV.length) + "</span></div>";
+      return '<div class="mem"><span>' + esc(r.name) + '</span><span class="st' + (d >= INV.length && d ? " ok" : "") + '">' + ar(d) + " من " + ar(INV.length) + "</span></div>";
     }).join("") || '<p class="muted">لا يوجد مقيِّمون بعد.</p>';
   }
 
   $("copy").addEventListener("click", function () {
-    var out = [["الترتيب", "الابتكار", "العضو", "البريد"].concat(C.map(function (c) { return c[1]; }), ["المجموع", "المسار المقترح", "ملاحظات"])];
+    var out = [["الترتيب", "الابتكار", "العضو", "الرمز"].concat(C.map(function (c) { return c[1]; }), ["المجموع", "المسار المقترح", "ملاحظات"])];
     rows.forEach(function (r, i) {
       r.rs.forEach(function (x) { out.push([i + 1, r.title, x.who, x.email].concat(C.map(function (c) { return x.s[c[0]]; }), [sum(x.s), RT[x.s.route] || "", x.s.note || ""])); });
       if (r.rs.length) out.push([i + 1, r.title, "المتوسط", ""].concat(C.map(function (c) { return fmt(r.per[c[0]]); }), [fmt(r.tot), "", ""]));
