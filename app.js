@@ -67,6 +67,10 @@
 
   function cardHTML(it) {
     var link = /^https:\/\//.test(it.link || "") ? '<p><a href="' + esc(it.link) + '" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">فتح ملف الابتكار</a></p>' : "";
+    if (/^[\w.-]+\.pdf$/i.test(it.pdf || "")) {
+      var p = "files/" + encodeURIComponent(it.pdf);
+      link += '<div class="docs"><a class="btn" href="' + p + '" target="_blank" rel="noopener">عرض وثيقة البراءة كاملة</a><a class="btn" href="' + p + '" download>تحميل الوثيقة (PDF)</a></div>';
+    }
     var meta = [it.inventor ? "المخترع: " + esc(it.inventor) : "", it.no ? esc(it.no) : ""].filter(Boolean).join(" · ");
     var crit = C.map(function (c, i) {
       var head = (i === 0 || C[i - 1][3] !== c[3]) ? '<h3 class="grp">' + G[c[3]] + "</h3>" : "";

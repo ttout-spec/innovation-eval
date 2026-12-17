@@ -94,3 +94,5 @@ footer{padding:24px 0 40px;color:var(--soft);font-size:14px;text-align:center}
 .cv-logo{width:min(56vw,240px);height:auto;margin:32px 0 24px}
 .cv-title{font-size:clamp(22px,5.5vw,30px);margin:0 0 28px;padding-top:18px;border-top:3px solid #a9cdb5}
 .cv-btn{min-width:200px;min-height:56px;font-size:21px}
+
+.docs{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 12px}
