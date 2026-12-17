@@ -96,3 +96,5 @@ footer{padding:24px 0 40px;color:var(--soft);font-size:14px;text-align:center}
 .cv-btn{min-width:200px;min-height:56px;font-size:21px}
 
 .docs{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 12px}
+.note.secret{background:#fde8e6;color:#b42318;border:1.5px solid #f3b4ad;font-weight:700}
+.cv-secret{margin:0 0 22px!important;font-size:15px}
