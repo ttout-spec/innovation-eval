@@ -42,7 +42,7 @@
     return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
   }
   function fetchDec(path) {
-    return fetch(path + "?v=14").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (buf) {
+    return fetch(path + "?v=15").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (buf) {
       var u = new Uint8Array(buf);
       return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, CRYPTO_KEY, u.slice(12));
     });
